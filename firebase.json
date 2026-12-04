@@ -1,0 +1,1 @@
+{ "hosting": { "public": "www", "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "LETAKKAN-FILE-LAIN-DI-SINI.txt"] } }

@@ -1,0 +1,12 @@
+{
+  "appId": "com.uci.dms",
+  "appName": "DMS UCI",
+  "webDir": "www",
+  "backgroundColor": "#0d1424",
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#0d2459", "showSpinner": false },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#0b2a5e", "overlaysWebView": false },
+    "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] }
+  }
+}

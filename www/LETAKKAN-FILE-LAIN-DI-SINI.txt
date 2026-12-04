@@ -1,0 +1,4 @@
+Salin ke folder www/ ini SEMUA file web DMS lain yang tidak ikut diupload ke chat:
+firebase-config.js, dbsync.js, dms-logo.svg, dms-apple-touch-icon.png, manifest.webmanifest
+(dan file lain yang dipakai index.html). index.html & comments.js di sini sudah versi baru.
+Hapus file ini setelah selesai.
