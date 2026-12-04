@@ -45,6 +45,8 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - name: Install
         run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Pembaruan dalam aplikasi (web)
+        run: python3 scripts/patch-update-inapp.py www/index.html
       - name: Android project
         run: |
           npx cap add android
@@ -52,6 +54,7 @@ jobs:
           npx capacitor-assets generate --android
           npx cap sync android
           python3 scripts/patch-android.py
+          python3 scripts/patch-android-update.py
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon
