@@ -1,0 +1,61 @@
+name: Patch Pengaturan (sekali jalan)
+
+on:
+  workflow_dispatch:
+    inputs:
+      new_version:
+        description: "Versi baru (mis. 1.0.1). Kosongkan bila tidak mau ubah versi."
+        required: false
+        default: ""
+      run_build:
+        description: "Jalankan 'Build APK & Deploy web' setelah patch"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Terapkan patch ke www/index.html
+        run: python3 patch-settings.py www/index.html
+
+      - name: Ubah versi (opsional)
+        if: ${{ inputs.new_version != '' }}
+        env:
+          NEWV: ${{ inputs.new_version }}
+        run: |
+          set -e
+          echo "Isi version.js sebelum:"; cat www/version.js || true
+          if [ -f www/version.js ]; then
+            sed -i -E "s/[0-9]+\.[0-9]+\.[0-9]+/${NEWV}/" www/version.js
+          fi
+          if [ -f VERSION ]; then echo "${NEWV}" > VERSION; fi
+          echo "Isi version.js sesudah:"; cat www/version.js || true
+
+      - name: Commit & push
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Tidak ada perubahan (patch sudah terpasang)."
+          else
+            git commit -m "Patch: panel Pengaturan & login di menu samping"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Push memakai GITHUB_TOKEN tidak memicu workflow lain, jadi build dipicu manual di sini.
+      - name: Jalankan build utama
+        if: ${{ steps.commit.outputs.changed == 'true' && inputs.run_build }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run "Build APK & Deploy web" --ref main
