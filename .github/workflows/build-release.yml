@@ -1,0 +1,94 @@
+name: Build APK & Deploy web
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+      GSJ_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versi
+        id: v
+        run: |
+          V=$(tr -d ' \r\n' < VERSION)
+          IFS=. read MA MI PA <<< "$V"
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          echo "window.APP_VERSION='$V';" > www/version.js
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "::error::Versi $V sudah pernah dirilis. Naikkan isi file VERSION (dan tambah bagian Perubahan di README)."; exit 1
+          fi
+      - name: Cek secret tanda tangan
+        run: |
+          [ -n "$KS_B64" ] || { echo "::error::Secret ANDROID_KEYSTORE_B64 belum diisi (lihat README langkah 3). Tanpa keystore yang sama, APK tidak bisa dipasang sebagai update."; exit 1; }
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/dms.keystore"
+          echo "KS_PATH=$RUNNER_TEMP/dms.keystore" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Install
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Android project
+        run: |
+          npx cap add android
+          [ -z "$GSJ_B64" ] || echo "$GSJ_B64" | base64 -d > android/app/google-services.json
+          npx capacitor-assets generate --android
+          npx cap sync android
+          python3 scripts/patch-android.py
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Rilis
+        run: |
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          cp "$APK" "DMS-UCI-v${{ steps.v.outputs.v }}.apk"
+          gh release create "v${{ steps.v.outputs.v }}" "DMS-UCI-v${{ steps.v.outputs.v }}.apk" \
+            --title "DMS UCI v${{ steps.v.outputs.v }}" --notes "Lihat bagian 'Perubahan ${{ steps.v.outputs.v }}' di README."
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: www }
+
+  pages:
+    needs: apk
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: web, path: www }
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: www }
+      - id: d
+        uses: actions/deploy-pages@v4
+
+  firebase-hosting:
+    needs: apk
+    runs-on: ubuntu-latest
+    env: { FB_SA: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: web, path: www }
+      - name: Deploy ke Firebase Hosting (hanya bila secret ada)
+        if: env.FB_SA != ''
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          channelId: live
