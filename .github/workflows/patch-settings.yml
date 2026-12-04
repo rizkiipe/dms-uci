@@ -1,4 +1,4 @@
-name: Patch Pengaturan (sekali jalan)
+name: Patch Pengaturan & Pembaruan (sekali jalan)
 
 on:
   workflow_dispatch:
@@ -25,6 +25,9 @@ jobs:
       - name: Terapkan patch ke www/index.html
         run: python3 patch-settings.py www/index.html
 
+      - name: Terapkan patch pengecek pembaruan APK
+        run: python3 patch-update.py www/index.html "${{ github.repository }}"
+
       - name: Ubah versi (opsional)
         if: ${{ inputs.new_version != '' }}
         env:
@@ -48,7 +51,7 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Tidak ada perubahan (patch sudah terpasang)."
           else
-            git commit -m "Patch: panel Pengaturan & login di menu samping"
+            git commit -m "Patch: panel Pengaturan & pengecek pembaruan APK"
             git push
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
