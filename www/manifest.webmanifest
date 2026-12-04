@@ -1,0 +1,29 @@
+{
+  "name": "DMS - Daily Management System (UCI)",
+  "short_name": "DMS",
+  "description": "Daily Management System - Ultrajaya Continuous Improvement (UCI)",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0d2459",
+  "icons": [
+    {
+      "src": "dms-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "dms-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "dms-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
