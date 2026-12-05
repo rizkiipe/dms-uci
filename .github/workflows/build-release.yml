@@ -45,8 +45,10 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - name: Install
         run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
-      - name: Pembaruan dalam aplikasi (web)
-        run: python3 scripts/patch-update-inapp.py www/index.html
+      - name: Patch web (pembaruan dalam aplikasi, ikon, bar info)
+        run: |
+          python3 scripts/patch-update-inapp.py www/index.html
+          python3 scripts/patch-ui.py www/index.html
       - name: Android project
         run: |
           npx cap add android
