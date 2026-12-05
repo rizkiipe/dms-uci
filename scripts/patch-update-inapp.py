@@ -13,20 +13,13 @@ if s.count("dmsUpdate") < 1 or s.count(a) != 1 or s.count(b) != 1:
     print("GAGAL: blok pengecek pembaruan (dmsUpdate) tidak ditemukan/berbeda. Terapkan patch-update.py lebih dulu."); sys.exit(1)
 i, j = s.index(a), s.index(b)
 new = r"""  var AI = (Cap.isPluginAvailable && Cap.isPluginAvailable('ApkInstaller')) ? Cap.Plugins.ApkInstaller : null, progHooked = false;
-  function apkUrl() {
-    return fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('GitHub API ' + r.status); return r.json(); })
-      .then(function (j) {
-        var f = (j.assets || []).filter(function (x) { return /\.apk$/i.test(x.name); })[0];
-        if (!f) throw new Error('File APK belum ada di release.');
-        return f.browser_download_url;
-      });
-  }
+  /* URL langsung ke file rilis (tanpa GitHub API, yang dibatasi 60 permintaan/jam per IP dan sering 403 di jaringan seluler). Nama file mengikuti workflow: DMS-UCI-v<versi>.apk */
+  function apkUrl(v) { return 'https://github.com/' + REPO + '/releases/download/v' + v + '/DMS-UCI-v' + v + '.apk'; }
   function setT(t) { var e = document.getElementById('dmsUpdT'); if (e) e.innerHTML = t; }
-  function install(go) {
+  function install(go, v) {
     go.disabled = true; setT('Menyiapkan unduhan…');
     if (!progHooked && AI.addListener) { progHooked = true; AI.addListener('progress', function (e) { setT('Mengunduh pembaruan… ' + e.percent + '%'); }); }
-    apkUrl().then(function (u) { return AI.downloadAndInstall({ url: u }); })
+    Promise.resolve(apkUrl(v)).then(function (u) { return AI.downloadAndInstall({ url: u }); })
       .then(function () { go.disabled = false; setT('Unduhan selesai. Ketuk <b>Install</b> pada layar yang muncul.'); })
       .catch(function (e) {
         go.disabled = false;
@@ -44,7 +37,7 @@ new = r"""  var AI = (Cap.isPluginAvailable && Cap.isPluginAvailable('ApkInstall
         : link ? '<a href="' + REL + '" target="_blank" rel="noopener">Unduh</a>' : '') +
       '<button type="button" class="upd-x">' + (link ? 'Nanti' : 'Tutup') + '</button>';
     b.querySelector('.upd-x').onclick = function () { b.hidden = true; if (link) { try { localStorage.setItem(SK, link); } catch (e) {} } };
-    var go = b.querySelector('.upd-go'); if (go) go.onclick = function () { install(go); };
+    var go = b.querySelector('.upd-go'); if (go) go.onclick = function () { install(go, link); };
     b.hidden = false;
   }
 """
