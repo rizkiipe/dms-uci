@@ -1982,4 +1982,52 @@ render();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<style id="snFbCss">
+/* Bar filter tetap: Tahun, Tampilan, Week/Bulan, dan Cakupan performa (selalu terlihat di semua menu) */
+#snFb{position:sticky;top:56px;z-index:58;background:var(--surf);border-bottom:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.22);padding:6px 10px}
+#snFb .fbSel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media(min-width:700px){#snFb .fbSel{grid-template-columns:repeat(auto-fit,minmax(120px,170px))}}
+#snFb .fbSel label{display:flex;flex-direction:column;gap:2px;min-width:0;margin:0;font-size:10px;line-height:1.2;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);opacity:1}
+#snFb .fbSel label svg,#snFb .fbSel label img,#snFb .fbSel label i,#snFb .fbSel label .ic,#snFb .fbSel label [class*="icon"]{display:none}
+#snFb .fbSel select{width:100%;min-width:0;height:32px;padding:4px 6px;font-size:13px;border-radius:8px}
+#snFb select option{color:#14213d;background:#fff}
+#snFb .mcrow{margin:6px 0 0}
+#snFb .mclbl,#snFb #scNote{display:none}
+#snFb .mchips{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;position:relative;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:1px 1px 3px}
+#snFb .mchips::-webkit-scrollbar{display:none}
+#snFb .mchips+.mchips{margin-top:2px}
+#snFb .mchip{flex:none;padding:5px 12px;font-size:13px;white-space:nowrap}
+/* bar info (patch-ui: .chips-c) menempel tepat di bawah bar filter, bukan di bawah judul saja */
+body .chips.chips-c{top:calc(56px + var(--fbh,0px))}
+html{scroll-padding-top:calc(60px + var(--fbh,0px))}
+html[data-theme="light"] #snFb .mchip[aria-checked="true"]{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700}
+html[data-theme="light"] #snFb .mchip.kind[aria-checked="true"]{background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;border-color:transparent}
+</style>
+<script>
+/* Pindahkan pilihan Tahun, Tampilan, Week/Bulan, dan Cakupan performa dari panel pengaturan ke bar tetap di bawah judul */
+(function () {
+  'use strict';
+  function lab(id) { var e = document.getElementById(id); return e ? (e.tagName === 'LABEL' ? e : e.closest('label')) : null; }
+  function build() {
+    if (document.getElementById('snFb')) return true;
+    var bar = document.getElementById('snBar');
+    if (!bar || !document.getElementById('snAcc') || !document.getElementById('vw')) return false;
+    var fb = document.createElement('div'); fb.id = 'snFb';
+    var row = document.createElement('div'); row.className = 'fbSel'; fb.appendChild(row);
+    ['ly', 'vw', 'lw', 'lm', 'lm2', 'lw1', 'lw2'].forEach(function (id) { var l = lab(id); if (l) row.appendChild(l); });
+    var mr = document.getElementById('mcRow'); if (mr) fb.appendChild(mr);
+    bar.insertAdjacentElement('afterend', fb);
+    var setH = function () { document.documentElement.style.setProperty('--fbh', fb.offsetHeight + 'px'); };   // tinggi bar -> dipakai bar info di bawahnya
+    setH(); if (window.ResizeObserver) new ResizeObserver(setH).observe(fb); else window.addEventListener('resize', setH);
+    ['scKind', 'mcChips'].forEach(function (id) {   // chip yang dipilih selalu digeser ke tengah baris
+      var box = document.getElementById(id); if (!box) return;
+      var center = function () { var on = box.querySelector('[aria-checked="true"]'); if (on) box.scrollLeft = Math.max(0, on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2); };
+      new MutationObserver(center).observe(box, { childList: true });
+      setTimeout(center, 300); setTimeout(center, 1500);
+    });
+    return true;
+  }
+  if (!build()) { var n = 0, iv = setInterval(function () { if (build() || ++n > 150) clearInterval(iv); }, 100); }
+})();
+</script>
 </body></html>
